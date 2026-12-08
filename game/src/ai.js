@@ -43,7 +43,9 @@ function bestPassTarget(state, from) {
 export function decidePassOrShoot(state, carrier) {
   const goalX = carrier.team === 0 ? PITCH.x1 : PITCH.x0;
   const goalD = dist(carrier.x, carrier.y, goalX, (PITCH.y0 + PITCH.y1) / 2);
-  if (goalD < 380 && state.flow[carrier.team] > 35) {
+  // Shoot when FLOW has charged the strike, or from close range regardless:
+  // a forward through on goal does not wait for the chain to build.
+  if ((goalD < 430 && state.flow[carrier.team] > 25) || goalD < 300) {
     shootBall(state, carrier);
     return;
   }
@@ -83,7 +85,7 @@ export function stepAI(state, dt, input) {
         .filter((q) => q.team === p.team && q.idx !== 0)
         .sort((a, b) => dist(a.x, a.y, carrier.x, carrier.y) - dist(b.x, b.y, carrier.x, carrier.y))
         .slice(0, 2);
-      if (pressers.includes(p)) moveToward(p, carrier.x, carrier.y, dt, 1.05);
+      if (pressers.includes(p)) moveToward(p, carrier.x, carrier.y, dt, 0.98);
       else {
         const a = anchorOf(p.team, p.idx, PITCH, ball.x);
         moveToward(p, a.x, a.y, dt, 0.8);
@@ -98,7 +100,7 @@ export function stepAI(state, dt, input) {
   // Demo driver: the home carrier picks a pass or a shot on his own.
   if (state.demo && carrier && carrier.team === 0 && state.phase === 'play') {
     state.demoT = (state.demoT ?? 0) + dt;
-    if (state.demoT > 0.9) {
+    if (state.demoT > 0.55) {
       state.demoT = 0;
       decidePassOrShoot(state, carrier);
     }
@@ -106,7 +108,7 @@ export function stepAI(state, dt, input) {
   // The away carrier does the same, a beat slower and a shade less sharp.
   if (carrier && carrier.team === 1 && state.phase === 'play') {
     state.awayT = (state.awayT ?? 0) + dt;
-    if (state.awayT > 1.4) {
+    if (state.awayT > 0.95) {
       state.awayT = 0;
       if (state.rng() < 0.8) decidePassOrShoot(state, carrier);
     }

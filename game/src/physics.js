@@ -2,17 +2,36 @@
 // that rise, goals, saves, tackles and restarts. No drawing here.
 import { BALL, FLOW, GOAL, PITCH, STAMINA } from './config.js';
 import { switchControl } from './state.js';
+import { TEAMS } from './teams.js';
 
 export function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+
+function playerName(p) {
+  return TEAMS[p.team].players[p.idx].name;
+}
+
+function say(state, text) {
+  state.commentary = text;
+}
 
 function goalScored(state, team) {
   state.score[team]++;
   state.lastScorer = team;
+  // The scorer and the minute, kept for the result card's scorers line —
+  // two clock seconds are one game minute, the clock runs to 180.
+  if (state.lastShooter && state.lastShooter.row) {
+    state.goals.push({
+      team,
+      name: state.lastShooter.row.name,
+      minute: Math.min(90, Math.floor(state.clock / 2) + 1),
+    });
+  }
   state.phase = 'goal';
   state.phaseT = 0;
   state.crowd = 1;
   state.banner = { text: 'GOAL!', sub: (team === 0 ? 'MONSOON FC' : 'TERRACE ATHLETIC') + ' scores', t: 0 };
   state.flow[team] = Math.min(FLOW.max, state.flow[team] + 10);
+  say(state, TEAMS[team].name + ' score — the move was built, not chased. ' + state.score[0] + '–' + state.score[1] + '.');
   state.ball.vx = 0; state.ball.vy = 0; state.ball.vz = 0;
   state.ball.heldBy = null; state.ball.flyingTo = null; state.ball.flyingKind = null;
 }
@@ -52,6 +71,8 @@ export function passBall(state, from, to) {
   b.flyT = 0;
   b.flyDur = t;
   state.stats.passes++;
+  state.teamStats[from.team].passes++;
+  from.passes++;
 }
 
 export function shootBall(state, from) {
@@ -70,12 +91,23 @@ export function shootBall(state, from) {
   b.flyingKind = 'shot';
   b.shotTeam = from.team;
   state.stats.shots++;
+  state.teamStats[from.team].shots++;
+  from.shots++;
+  say(state, playerName(from) + ' shoots! FLOW ' + state.flow[from.team] + ' behind the strike.');
   state.flow[from.team] = Math.max(0, state.flow[from.team] - 25);
   state.chain = 0;
 }
 
 export function stepBall(state, dt) {
   const b = state.ball;
+  // Sample FLOW once a game minute (two clock seconds): the result card
+  // draws the match's momentum from these two lines, so they are recorded
+  // here, where FLOW actually changes hands.
+  if (state.clock - state.flowClock >= 2) {
+    state.flowClock = state.clock;
+    state.flowHome.push(state.flow[0]);
+    state.flowAway.push(state.flow[1]);
+  }
   if (b.heldBy) {
     const c = b.heldBy;
     b.x = c.x + Math.cos(c.face) * 20;
@@ -106,6 +138,8 @@ export function stepBall(state, dt) {
   const gk = state.players.find((p) => p.team === 1 - b.shotTeam && p.idx === 0);
   if (b.flyingKind === 'shot' && gk && dist(b.x, b.y, gk.x, gk.y) < 20 && b.z < GOAL.crossbar + 14) {
     state.stats.saves++;
+    state.teamStats[gk.team].saves++;
+    say(state, playerName(gk) + ' gets down to it — a save at full stretch.');
     b.vx = -b.vx * 0.25; b.vy = (state.rng() - 0.5) * 260; b.vz = 120;
     b.flyingKind = 'loose';
     state.message = 'SAVED! · ' + (gk.team === 0 ? 'RAIN' : 'STONE');
@@ -121,6 +155,10 @@ export function stepBall(state, dt) {
       state.flow[recv.team] = Math.min(FLOW.max, state.flow[recv.team] + FLOW.perPass);
       state.chain++;
       state.stats.flowPeak = Math.max(state.stats.flowPeak, state.flow[recv.team]);
+      state.teamStats[recv.team].flowPeak = Math.max(state.teamStats[recv.team].flowPeak, state.flow[recv.team]);
+      if (state.chain >= 2) {
+        say(state, TEAMS[recv.team].short + ' keep it moving — ' + state.chain + ' passes strung together, FLOW ' + state.flow[recv.team] + '.');
+      }
       switchControl(state);
     }
   }
@@ -133,6 +171,8 @@ export function stepBall(state, dt) {
         b.lastTouch = p.team;
         state.flow[p.team] = 0; state.chain = 0;
         state.stats.tackles++;
+        state.teamStats[p.team].tackles++;
+        say(state, playerName(p) + ' steps in and picks the pass off — the chain is broken.');
         state.message = 'INTERCEPTED · ' + (p.team === 0 ? 'MONSOON' : 'TERRACE');
         state.messageT = 1.2;
         switchControl(state);
@@ -183,13 +223,15 @@ export function stepTackles(state, dt) {
   for (const p of state.players) {
     if (p.team === carrier.team) continue;
     const d = dist(p.x, p.y, carrier.x, carrier.y);
-    if (d < 24) {
+    if (d < 20) {
       p.tackleT += dt;
-      if (p.tackleT > 0.4) {
+      if (p.tackleT > 0.75) {
         p.tackleT = 0;
         b.heldBy = p; b.lastTouch = p.team;
         state.flow[p.team] = 0; state.chain = 0;
         state.stats.tackles++;
+        state.teamStats[p.team].tackles++;
+        say(state, playerName(p) + ' wins it with a clean tackle — FLOW wiped out.');
         state.message = 'TACKLE · ' + (p.team === 0 ? 'MONSOON' : 'TERRACE') + ' WINS IT';
         state.messageT = 1.2;
         switchControl(state);

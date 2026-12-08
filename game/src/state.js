@@ -25,6 +25,15 @@ export function createState(seed) {
     flow: [0, 0],
     chain: 0,
     stats: { passes: 0, shots: 0, flowPeak: 0, tackles: 0, saves: 0 },
+    teamStats: [
+      { passes: 0, shots: 0, flowPeak: 0, tackles: 0, saves: 0 },
+      { passes: 0, shots: 0, flowPeak: 0, tackles: 0, saves: 0 },
+    ],
+    goals: [], // { team, name, minute } for every goal, for the result card
+    flowHome: [], // FLOW sampled once a game minute, for the result card's
+    flowAway: [], // momentum graph — the match's story as two lines
+    flowClock: 0,
+    commentary: 'Kick-off under the rain — shape the move, don’t chase the ball.',
     crowd: 0,
     banner: null,
     message: null,
@@ -40,6 +49,8 @@ export function createState(seed) {
       state.players.push({
         team: t, idx: i, x: 0, y: 0, vx: 0, vy: 0,
         face: t === 0 ? 0 : Math.PI, stamina: STAMINA.max,
+        speed: TEAMS[t].players[i].speed,
+        passes: 0, shots: 0,
         tackleT: 0, diveT: 0,
       });
     }
@@ -60,10 +71,10 @@ export function resetKickoff(state, teamWithBall) {
     p.face = p.team === 0 ? 0 : Math.PI;
     if (p.stamina < 45) p.stamina = 45;
   }
-  const carrier = state.players.find((p) => p.team === teamWithBall && p.idx === 3);
+  const carrier = state.players.find((p) => p.team === teamWithBall && p.idx === 5);
   carrier.x = c.x - (teamWithBall === 0 ? 24 : -24);
   carrier.y = c.y;
-  const mate = state.players.find((p) => p.team === teamWithBall && p.idx === 4);
+  const mate = state.players.find((p) => p.team === teamWithBall && p.idx === 6);
   mate.x = c.x + (teamWithBall === 0 ? 24 : -24);
   mate.y = c.y + 30;
   state.ball.x = c.x; state.ball.y = c.y; state.ball.z = 0;

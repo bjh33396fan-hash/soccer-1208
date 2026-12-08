@@ -1,8 +1,9 @@
 // FLOW CUP — shape the move, don't chase the ball.
 // ROLE: the main loop — fixed-step updates, phases (title, play, goal, half,
 // full), input wiring, demo self-play and the ?shot= stills for screenshots.
-// A complete 5-a-side football match: two halves of 90 seconds, a clock that
-// runs to 90:00, FLOW built by passing, stamina spent by sprinting.
+// A complete 11-a-side football match: 22 named players, two halves of 90
+// seconds, a clock that runs to 90:00, FLOW built by passing, stamina spent
+// by sprinting, per-team stats and a six-team league table at full time.
 import { VIEW, MATCH, SEED } from './config.js';
 import { createState, resetKickoff, switchControl, matchOver } from './state.js';
 import { stepBall, stepTackles, stepStamina, passBall, shootBall, concedingTeam } from './physics.js';

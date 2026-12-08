@@ -3,11 +3,12 @@
 export const VIEW = { w: 1280, h: 720 };
 export const PITCH = { x0: 48, y0: 70, x1: 1232, y1: 650 };
 export const GOAL = { mouth: 150, depth: 26, crossbar: 26 };
-export const STAND = { top: 58, bottom: 58 };
+export const STAND = { top: 44, bottom: 44 }; // slimmer terraces: the strip
+// between each stand and the touchline is where the ad boards stand
 export const MATCH = { halfSeconds: 90, halves: 2, secondsPerGameMinute: 2 };
 export const FLOW = { perPass: 12, max: 100, start: 0, shotBonus: 240 };
 export const STAMINA = { max: 100, sprintDrain: 18, regen: 9, tiredBelow: 20 };
-export const BALL = { r: 8.5, friction: 0.4, passSpeed: 560, shotSpeed: 830, gravity: 950 };
+export const BALL = { r: 13, friction: 0.4, passSpeed: 560, shotSpeed: 830, gravity: 950 };
 export const PLAYER = { r: 18, baseSpeed: 168, sprintMul: 1.5, tiredMul: 0.72 };
 export const SEED = 20261208;
 
