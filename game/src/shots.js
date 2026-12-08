@@ -20,6 +20,10 @@ export const SHOTS = {
     state.clock = 134.4; // 67:12
     state.score = [2, 1];
     state.flow = [78, 41];
+    // The story so far, for the commentary bar's sparkline: MONSOON
+    // building in waves, TERRACE answering lower — 67 minutes of it.
+    state.flowHome = Array.from({ length: 67 }, (_, i) => Math.max(6, Math.min(96, Math.round(52 + 30 * Math.sin(i / 9) + (i % 7)))));
+    state.flowAway = Array.from({ length: 67 }, (_, i) => Math.max(6, Math.min(96, Math.round(44 + 22 * Math.sin(i / 11 + 2) + (i % 5)))));
     state.chain = 6;
     state.moment = 'TIDE FREE ON THE WING';
     state.crowd = 0.25;
@@ -55,42 +59,55 @@ export const SHOTS = {
     ];
     state.commentary = 'LANTERN threads it to TIDE — 6 passes strung together, FLOW 78.';
   },
-  // Shot: a rising shot at the far goal, the keeper diving across.
+  // Shot: a free kick just struck — GULL's shot rising over the three-man
+  // wall, the keeper starting his dive. The wall is the shape physics
+  // builds at a real free kick (awardFreeKick), staged here at the strike.
   shot(state) {
     state.phase = 'play';
     state.clock = 157.3; // 78:40
     state.score = [2, 1];
     state.flow = [84, 52];
+    state.flowHome = Array.from({ length: 78 }, (_, i) => Math.max(6, Math.min(96, Math.round(54 + 30 * Math.sin(i / 9) + (i % 7)))));
+    state.flowAway = Array.from({ length: 78 }, (_, i) => Math.max(6, Math.min(96, Math.round(46 + 22 * Math.sin(i / 11 + 2) + (i % 5)))));
     state.chain = 0;
     state.crowd = 0.35;
     resetKickoff(state, 0);
-    const shooter = place(state, 0, 9, 950, 400, 0);
+    const shooter = place(state, 0, 9, 872, 404, 0);
     shooter.passes = 6;
     shooter.shots = 3;
-    place(state, 0, 10, 1010, 260, 0);
+    place(state, 0, 10, 1030, 250, 0);
     place(state, 0, 5, 700, 500, 0);
-    place(state, 0, 6, 760, 300, 0);
-    place(state, 1, 0, 1206, 330, Math.PI);
-    const gk = state.players.find((p) => p.team === 1 && p.idx === 0);
-    gk.diveT = 0.5;
-    place(state, 1, 2, 1080, 300, Math.PI);
-    place(state, 1, 3, 1050, 470, Math.PI);
+    place(state, 0, 8, 760, 280, 0);
+    // The wall: three TERRACE men in a line, 95 in front of where the
+    // kick was taken, facing the taker — as awardFreeKick lines them up,
+    // the middle man a half-step closer, the ends a half-step back.
+    place(state, 1, 2, 999, 352, Math.PI);
+    place(state, 1, 3, 1006, 392, Math.PI);
+    place(state, 1, 4, 999, 432, Math.PI);
     place(state, 1, 5, 920, 530, Math.PI);
+    place(state, 1, 0, 1206, 360, Math.PI);
+    const gk = state.players.find((p) => p.team === 1 && p.idx === 0);
+    gk.diveT = 0.4;
+    // The taker is caught mid-swing: his leg is still following through.
+    const taker = state.players.find((p) => p.team === 0 && p.row.name === 'GULL');
+    if (taker) taker.kickAt = state.time - 0.09;
     state.ball.heldBy = null;
-    state.ball.x = 1120; state.ball.y = 380;
-    state.ball.z = 34; state.ball.vz = 60; // near the top of its rise, as the
-    // live physics flies it: kicked by GULL at 950 with FLOW behind it
-    state.ball.vx = 700; state.ball.vy = -40;
+    state.ball.x = 918; state.ball.y = 398;
+    state.ball.z = 18; state.ball.vz = 80; // just off GULL's boot, rising
+    // toward the wall — as live physics flies a free kick struck at 872
+    state.ball.vx = 760; state.ball.vy = -25;
     state.ball.flyingKind = 'shot';
     state.ball.shotTeam = 0;
     state.ball.lastTouch = 0;
     state.controlled = shooter;
+    state.message = 'FREE KICK · MONSOON';
+    state.messageT = 1.6;
     state.stats = { passes: 48, shots: 10, flowPeak: 91, tackles: 14, saves: 3 };
     state.teamStats = [
-      { passes: 29, shots: 7, flowPeak: 91, tackles: 8, saves: 2 },
-      { passes: 19, shots: 3, flowPeak: 58, tackles: 6, saves: 1 },
+      { passes: 29, shots: 7, flowPeak: 91, tackles: 8, saves: 2, xg: 1.94 },
+      { passes: 19, shots: 3, flowPeak: 58, tackles: 6, saves: 1, xg: 0.72 },
     ];
-    state.commentary = 'GULL shoots! FLOW 84 behind the strike.';
+    state.commentary = 'Free kick, 25 yards out — GULL bends it over the wall!';
   },
   // Goal: the ball is in the net, the banner is up, the crowd is on its feet.
   goal(state) {
@@ -99,6 +116,8 @@ export const SHOTS = {
     state.clock = 162.2; // 81:05
     state.score = [3, 1];
     state.flow = [66, 38];
+    state.flowHome = Array.from({ length: 81 }, (_, i) => Math.max(6, Math.min(96, Math.round(50 + 30 * Math.sin(i / 9) + (i % 7)))));
+    state.flowAway = Array.from({ length: 81 }, (_, i) => Math.max(6, Math.min(96, Math.round(42 + 22 * Math.sin(i / 11 + 2) + (i % 5)))));
     state.chain = 0;
     state.crowd = 1;
     state.banner = { text: 'GOAL!', sub: 'MONSOON FC scores', t: 0.7 };
@@ -107,8 +126,9 @@ export const SHOTS = {
     const scorer = place(state, 0, 9, 1080, 380, 0);
     scorer.passes = 7;
     scorer.shots = 4;
+    state.lastShooter = scorer; // the frame names him: gold ring, name pill
     place(state, 0, 10, 1060, 250, 0.3);
-    place(state, 0, 5, 900, 460, 0);
+    place(state, 0, 5, 960, 430, 0); // inside the celebration radius now
     place(state, 0, 6, 840, 240, 0.2);
     place(state, 1, 0, 1210, 420, Math.PI);
     state.ball.x = PITCH.x1 + 10; state.ball.y = 380; state.ball.z = 0;
@@ -141,9 +161,23 @@ export const SHOTS = {
     state.ball.heldBy = state.players.find((p) => p.team === 0 && p.idx === 9);
     state.stats = { passes: 64, shots: 14, flowPeak: 91, tackles: 19, saves: 5 };
     state.teamStats = [
-      { passes: 38, shots: 8, flowPeak: 91, tackles: 10, saves: 2 },
-      { passes: 26, shots: 6, flowPeak: 63, tackles: 9, saves: 3 },
+      { passes: 38, shots: 8, flowPeak: 91, tackles: 10, saves: 2, xg: 2.61 },
+      { passes: 26, shots: 6, flowPeak: 63, tackles: 9, saves: 3, xg: 1.87 },
     ];
+    // The men's own nights, behind the ratings line: the three home
+    // scorers and the two away scorers carried their sides, and the
+    // keepers made the saves the team rows count (2 and 3).
+    const night = (team, idx, s) => Object.assign(state.players.find((p) => p.team === team && p.idx === idx), s);
+    night(0, 9, { passes: 6, shots: 3, xg: 1.12, goals: 1, tackles: 1, assists: 1 }); // GULL
+    night(0, 10, { passes: 5, shots: 2, xg: 0.64, goals: 1, tackles: 0 }); // TIDE
+    night(0, 5, { passes: 7, shots: 2, xg: 0.48, goals: 1, tackles: 2, assists: 1 }); // LANTERN
+    night(0, 8, { passes: 6, shots: 1, xg: 0.22, goals: 0, tackles: 1, assists: 1 }); // CURRENT
+    night(0, 0, { passes: 2, shots: 0, xg: 0, goals: 0, tackles: 0, saves: 2 }); // RAIN
+    night(1, 9, { passes: 5, shots: 3, xg: 0.91, goals: 1, tackles: 1 }); // FOX
+    night(1, 10, { passes: 4, shots: 2, xg: 0.55, goals: 1, tackles: 3 }); // EMBER
+    night(1, 5, { passes: 6, shots: 0, xg: 0, goals: 0, tackles: 2, assists: 1 }); // FERN
+    night(1, 8, { passes: 5, shots: 1, xg: 0.18, goals: 0, tackles: 1, assists: 1 }); // THISTLE
+    night(1, 0, { passes: 2, shots: 0, xg: 0, goals: 0, tackles: 0, saves: 3 }); // STONE
     // The momentum lines the result card graphs: MONSOON built higher
     // (peak 91, matching the stats above), TERRACE's best spell peaked 63.
     state.flowHome = [0, 12, 24, 18, 36, 48, 42, 60, 54, 66, 78, 72, 84, 91, 76, 66, 58];
@@ -152,11 +186,11 @@ export const SHOTS = {
     // The five goals of the 3–2, by the men the squads name: GULL and
     // TIDE and LANTERN for MONSOON, FOX and EMBER for TERRACE.
     state.goals = [
-      { team: 0, name: 'GULL', minute: 23 },
-      { team: 1, name: 'FOX', minute: 41 },
-      { team: 0, name: 'TIDE', minute: 58 },
-      { team: 1, name: 'EMBER', minute: 77 },
-      { team: 0, name: 'LANTERN', minute: 84 },
+      { team: 0, name: 'GULL', minute: 23, assist: 'LANTERN', xg: 0.31 },
+      { team: 1, name: 'FOX', minute: 41, assist: 'FERN', xg: 0.27 },
+      { team: 0, name: 'TIDE', minute: 58, assist: 'CURRENT', xg: 0.22 },
+      { team: 1, name: 'EMBER', minute: 77, assist: 'THISTLE', xg: 0.35 },
+      { team: 0, name: 'LANTERN', minute: 84, assist: 'GULL', xg: 0.44 },
     ];
     state.commentary = 'Full time under the rain — the table has moved.';
   },
@@ -165,6 +199,11 @@ export const SHOTS = {
 export function applyShot(state, name) {
   const fn = SHOTS[name];
   if (!fn) return false;
+  state.weather = 0; // the stills are the poster night: full rain
   fn(state);
+  // A fixed poster time: breath, stride phases, flags and the kick
+  // follow-through are all drawn off the clock, and a still at time
+  // zero would freeze every one of them mid-nothing.
+  state.time = 12.5;
   return true;
 }

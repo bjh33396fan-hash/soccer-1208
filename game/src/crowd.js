@@ -16,14 +16,20 @@ export function buildCrowd(seed) {
     for (let row = 0; row < 3; row++) {
       for (let x = 14; x < VIEW.w - 10; x += 12) {
         if (rng() < 0.12) continue; // gaps: stairs and empty seats
+        // The away end: the far stand's right block travelled with
+        // TERRACE — amber, mostly, a sea of the visitors' colours.
+        const awayEnd = stand === 'top' && x > VIEW.w * 0.76;
         fans.push({
           x: x + (rng() - 0.5) * 4,
           y: y0 + row * 12,
-          c: PALETTE[Math.floor(rng() * PALETTE.length)],
+          c: awayEnd && rng() < 0.82
+            ? ['#f59e0b', '#fb923c', '#fbbf24', '#b45309', '#e2e8f0'][Math.floor(rng() * 5)]
+            : PALETTE[Math.floor(rng() * PALETTE.length)],
           skin: SKIN[Math.floor(rng() * SKIN.length)],
           hair: HAIR[Math.floor(rng() * HAIR.length)],
           umbrella: rng() < 0.3,
           cheer: rng() < 0.55,
+          flag: rng() < 0.02, // a few flags in the crowd, home end and away
           ph: rng() * Math.PI * 2,
         });
       }
@@ -38,8 +44,24 @@ function drawFan(ctx, d, time, energy) {
   const leap = energy > 0
     ? Math.abs(Math.sin(time * 6 + d.ph)) * 10 * energy * (d.umbrella ? 0.3 : 1)
     : Math.sin(time * 1.5 + d.ph) * 0.7;
-  const y = d.y - leap;
+  // When the ground is truly bouncing, a wave travels the stands: a
+  // band of fans rises as it passes, all the way round, again and again.
+  let waveLift = 0;
+  if (energy > 0.72) {
+    const waveX = ((time * 300) % (VIEW.w + 240)) - 120;
+    waveLift = Math.max(0, 1 - Math.abs(d.x - waveX) / 70) * 7 * (d.umbrella ? 0.3 : 1);
+  }
+  const y = d.y - leap - waveLift;
   const armsUp = energy > 0.45 && d.cheer && !d.umbrella;
+  // His flag, if he brought one: home teal at the home end, away amber
+  // at the other, waving on its own slow phase.
+  if (d.flag) {
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(d.x + 5, y + 5); ctx.lineTo(d.x + 5, y - 9); ctx.stroke();
+    ctx.fillStyle = d.x < VIEW.w / 2 ? '#2dd4bf' : '#f59e0b';
+    ctx.fillRect(d.x + 5, y - 9 + Math.sin(time * 3 + d.ph) * 1.2, 9, 6);
+  }
   if (armsUp) {
     ctx.strokeStyle = d.skin;
     ctx.lineWidth = 2;
@@ -81,6 +103,13 @@ function drawFan(ctx, d, time, energy) {
 
 export function drawCrowd(ctx, fans, time, energy) {
   ctx.save();
+  // Roofs: a dark lid on each stand with a lit front edge — the ground
+  // gets a silhouette against the night before a single fan is drawn.
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, VIEW.w, 6);
+  ctx.fillRect(0, VIEW.h - 6, VIEW.w, 6);
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+  ctx.fillRect(0, 6, VIEW.w, 1.6);
   // Terraces: three stepped bands per stand, a lit fascia at the front.
   for (const stand of ['top', 'bottom']) {
     const y0 = stand === 'top' ? 0 : VIEW.h - STAND.bottom;
@@ -104,6 +133,11 @@ export function drawCrowd(ctx, fans, time, energy) {
     ctx.fillRect(lx - 7, ly - 3, 14, 6);
   }
   for (const d of fans) drawFan(ctx, d, time, energy);
+  // Depth: the back row of each stand sits in shadow — the top row of
+  // the far stand, the bottom row of the near one.
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.32)';
+  ctx.fillRect(0, 0, VIEW.w, 17);
+  ctx.fillRect(0, VIEW.h - 17, VIEW.w, 17);
   // Rain over the stands: thin streaks, drawn from the same clock.
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
   ctx.lineWidth = 1;

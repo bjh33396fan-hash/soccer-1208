@@ -1,5 +1,6 @@
 // ROLE: keyboard and mouse intent. Keys move, J or click passes, K shoots,
-// Shift sprints, P pauses, R restarts at full time, Enter kicks off.
+// Shift sprints, T changes the home formation, 1/2/3 set the home tempo,
+// P pauses, R restarts at full time, Enter kicks off.
 export function createInput() {
   const keys = new Set();
   const input = {
@@ -8,6 +9,8 @@ export function createInput() {
     passQueued: false,
     shootQueued: false,
     clickPass: null,
+    formationQueued: false,
+    tempoQueued: null,
     pauseQueued: false,
     restartQueued: false,
     startQueued: false,
@@ -28,6 +31,10 @@ export function createInput() {
     keys.add(k);
     if (k === 'j') input.passQueued = true;
     if (k === 'k') input.shootQueued = true;
+    if (k === 't') input.formationQueued = true;
+    if (k === '1') input.tempoQueued = 0;
+    if (k === '2') input.tempoQueued = 1;
+    if (k === '3') input.tempoQueued = 2;
     if (k === 'p') input.pauseQueued = true;
     if (k === 'r') input.restartQueued = true;
     if (k === 'enter') input.startQueued = true;
@@ -49,7 +56,7 @@ export function createInput() {
 export function teammateNear(state, x, y) {
   let best = null; let bestD = Infinity;
   for (const p of state.players) {
-    if (p.team !== 0 || p === state.controlled) continue;
+    if (p.team !== 0 || p === state.controlled || p.sentOff) continue;
     const d = (p.x - x) ** 2 + (p.y - y) ** 2;
     if (d < bestD) { bestD = d; best = p; }
   }
