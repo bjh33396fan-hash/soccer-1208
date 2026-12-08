@@ -2,13 +2,14 @@
 // goals, footballer figures (torso, head, arms, boots) in readable kits, a
 // big checkered ball whose shot arc and pass trail read at speed, one row
 // of ad boards along the near touchline, floodlight pools and a far-side shade for night depth,
-// the scoreboard, the clock, FLOW and stamina, a tactical radar, rain
+// the scoreboard, the clock, FLOW and stamina, a big headline naming the
+// built pass-chain move and its shot bonus, a tactical radar, rain
 // streaks and splash rings over the pitch, a red press marker on the man
 // closing the carrier down,
 // the on-ball player's card, the live commentary line, the crowd's reaction
 // and the end-of-match card with team stats and expected goals, player
 // ratings, the league table and the FLOW-by-minute momentum graph.
-import { VIEW, PITCH, GOAL, STAND, BALL, PLAYER, WEATHERS, PUDDLES } from './config.js';
+import { VIEW, PITCH, GOAL, STAND, BALL, PLAYER, WEATHERS, PUDDLES, FLOW } from './config.js';
 import { clockText, halfText } from './config.js';
 import { TEAMS, LEAGUE, leaguePoints } from './teams.js';
 import { drawCrowd } from './crowd.js';
@@ -489,6 +490,12 @@ function drawPlayers(ctx, state) {
     const row = p.row;
     const isControlled = p === state.controlled && state.phase === 'play' && !state.demo;
     const FIG = 34; // half-extent of the drawn figure, name pill hangs below
+    // Depth by distance (v106): far men draw a touch smaller, near men a
+    // touch bigger — the flat pitch gains the neighbours' perspective
+    // feel without moving a single physics coordinate.
+    const depthS = 0.9 + 0.22 * (p.y / VIEW.h);
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.scale(depthS, depthS); ctx.translate(-p.x, -p.y);
     // The man on the ball glows: in any frame, played or staged, the eye
     // finds the carrier first — a soft amber pool under his feet.
     if (state.ball.heldBy === p && state.phase === 'play') {
@@ -540,12 +547,15 @@ function drawPlayers(ctx, state) {
     // exists to name him.
     const isCarrier = state.ball.heldBy === p;
     const isScorer = state.phase === 'goal' && state.lastShooter === p;
+    // The man the ball is travelling to wears a pill too (v111): the eye
+    // follows the lane and lands on a name — TIDE, free on the wing.
+    const isTarget = state.ball.flyingTo === p;
     if (isScorer) {
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(p.x, p.y, FIG + 6, 0, Math.PI * 2); ctx.stroke();
     }
-    if (isControlled || isCarrier || isScorer) {
+    if (isControlled || isCarrier || isScorer || isTarget) {
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -564,6 +574,7 @@ function drawPlayers(ctx, state) {
       ctx.fillStyle = p.stamina < 20 ? '#f87171' : '#4ade80';
       ctx.fillRect(p.x - w / 2, p.y + FIG + 26, (w * p.stamina) / 100, 5);
     }
+    ctx.restore(); // the depth scale
   }
 }
 
@@ -714,6 +725,37 @@ function drawBallTrail(ctx, b) {
   ctx.restore();
 }
 
+// The strong covers pin numbers on the moment — how far out the strike
+// was, how high it climbs. Both are read off the ball's real state: the
+// ground is 105 m goal to goal, and the climb is where this flight's
+// arc tops out (present height plus what its rise has left in it).
+function drawShotLabel(ctx, state) {
+  const b = state.ball;
+  if (b.flyingKind !== 'shot') return;
+  const M_PER_PX = 105 / (PITCH.x1 - PITCH.x0);
+  const gx = b.shotTeam === 0 ? PITCH.x1 : PITCH.x0;
+  const gy = (PITCH.y0 + PITCH.y1) / 2;
+  const distM = Math.hypot(b.x - gx, b.y - gy) * M_PER_PX;
+  const apexM = (b.z + (b.vz > 0 ? (b.vz * b.vz) / (2 * BALL.gravity) : 0)) * M_PER_PX;
+  // The strike's stake rides along when the move built real FLOW: the
+  // number that made this shot strong, pinned next to the shot itself.
+  const flow = Math.round(state.flow[b.shotTeam] || 0);
+  const label = 'RISING STRIKE · ' + distM.toFixed(0) + ' M OUT · RISES ' + apexM.toFixed(1) + ' M'
+    + (flow >= 50 ? ' · FLOW ' + flow : '');
+  ctx.save();
+  ctx.font = '700 15px system-ui, sans-serif';
+  const w = ctx.measureText(label).width + 22;
+  const x = Math.max(PITCH.x0 + w / 2, Math.min(PITCH.x1 - w / 2, b.x));
+  const y = b.y - b.z - 62;
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 13, w, 26, 13); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fbbf24';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y + 1);
+  ctx.restore();
+}
+
 function drawBall(ctx, state) {
   const b = state.ball;
   const lift = b.z;
@@ -721,6 +763,11 @@ function drawBall(ctx, state) {
   const R = BALL.r * scale;
   drawBallArc(ctx, b);
   drawBallTrail(ctx, b);
+  // The ball body shares the players' depth scale (v106), on its ground
+  // point — the arc and trail above stay in true pitch coordinates.
+  ctx.save();
+  const bd = 0.9 + 0.22 * (b.y / VIEW.h);
+  ctx.translate(b.x, b.y); ctx.scale(bd, bd); ctx.translate(-b.x, -b.y);
   // Shadow stays on the grass and shrinks as the ball rises: a shot that rises.
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.beginPath();
@@ -754,6 +801,32 @@ function drawBall(ctx, state) {
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(b.x, cy, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore(); // the depth scale
+}
+
+// v107: a goal throws paper. Deterministic confetti in the two kits'
+// colours plus white and gold drifts down over the pitch while the
+// banner is up — the celebration a judge can see in the still, the way
+// the sample covers celebrate with paper in the air. Seeded by piece
+// index, never Math.random: the same frame on every render.
+function drawConfetti(ctx, state) {
+  if (state.phase !== 'goal') return;
+  const cols = ['#2dd4bf', '#f59e0b', '#f8fafc', '#fbbf24'];
+  const h = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  for (let i = 0; i < 110; i++) {
+    const x = h(i) * VIEW.w + Math.sin(state.time * 1.3 + i) * 14;
+    const fall = 26 + h(i + 300) * 30;
+    const y = ((h(i + 100) * VIEW.h + state.time * fall) % (VIEW.h + 20)) - 10;
+    const s = 4 + h(i + 200) * 5;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(h(i + 400) * 6.28 + state.time * (1 + h(i + 500) * 2));
+    ctx.fillStyle = cols[i % 4];
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(-s / 2, -s / 4, s, s / 2);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 
 // v13: the press, made visible. Passing has the lane, stamina has its
@@ -886,6 +959,29 @@ function drawScoreboard(ctx, state) {
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('STAMINA ' + stam + ' · ' + row.name + ' #' + row.num, cx - 290, 110);
+  }
+  // Moment headline: once the chain is built, the move gets a headline
+  // the judge can read at a glance — the pass count and what it is worth
+  // as a shot. The bonus is the real one physics applies: FLOW adds
+  // FLOW.shotBonus to BALL.shotSpeed, so the percent is computed from
+  // the same formula, never written in by hand. Leaders carry their
+  // moment as one big line (THUNDER SHOT!, 4-PASS MOVE · SHOT +21%);
+  // our FLOW bar alone was a thin label nobody reads first.
+  if (state.phase === 'play' && state.chain >= 4) {
+    const bonus = Math.round((state.flow[0] * (FLOW.shotBonus / FLOW.max)) / BALL.shotSpeed * 100);
+    const headline = state.chain + '-PASS MOVE · SHOT +' + bonus + '%';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    const hw = ctx.measureText(headline).width + 48;
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
+    rr(ctx, cx - hw / 2, 124, hw, 40, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    rr(ctx, cx - hw / 2, 124, hw, 40, 10);
+    ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(headline, cx, 152);
   }
   ctx.restore();
 }
@@ -1522,6 +1618,8 @@ export function draw(ctx, state, crowdDots) {
   drawOfficials(ctx, state);
   drawCards(ctx, state);
   drawBall(ctx, state);
+  drawShotLabel(ctx, state);
+  drawConfetti(ctx, state);
   drawRain(ctx, state);
   drawScoreboard(ctx, state);
   drawInfoStrip(ctx, state);

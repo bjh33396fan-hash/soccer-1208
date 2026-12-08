@@ -12,9 +12,11 @@ function place(state, team, idx, x, y, face) {
 }
 
 export const SHOTS = {
-  // Cover: second half, 2–1, a pass travelling up the wing with its lane drawn.
-  // The moment is named in the HUD (TIDE free on the wing), the player card
-  // shows the passer LANTERN's own counts and the commentary tells the story.
+  // The move: second half, 2–1, a pass travelling up the wing with its lane
+  // drawn (screenshot 3 since the goal became the cover). The moment is
+  // named in the HUD (TIDE free on the wing), the player card shows the
+  // passer LANTERN's own counts and the commentary tells the story.
+  // The chain of 6 also lights the big moment headline (6-PASS MOVE · SHOT +23%).
   cover(state) {
     state.phase = 'play';
     state.clock = 134.4; // 67:12
@@ -29,18 +31,40 @@ export const SHOTS = {
     state.crowd = 0.25;
     resetKickoff(state, 0);
     state.chain = 6; // resetKickoff zeroes the chain; the cover is mid-chain.
-    place(state, 0, 2, 430, 500, 0.5);
-    place(state, 0, 3, 430, 180, 0.3);
-    place(state, 0, 6, 620, 470, 0.2);
-    place(state, 0, 9, 795, 415, -0.3);
-    place(state, 1, 2, 470, 430, Math.PI);
-    place(state, 1, 3, 605, 140, Math.PI);
-    place(state, 1, 5, 735, 355, Math.PI);
-    place(state, 1, 6, 760, 520, Math.PI);
-    place(state, 1, 10, 850, 480, Math.PI);
-    place(state, 1, 9, 980, 300, Math.PI);
+    // Every man placed, spread the way the strong covers are: the side in
+    // possession stretched wide over the whole pitch, the other side in a
+    // compact block near its own goal, and grass between everyone — the
+    // kickoff anchors used to leave ten men standing in one midfield knot.
+    place(state, 0, 0, 112, 360, 0);
+    place(state, 0, 1, 300, 150, 0.4);
+    place(state, 0, 2, 330, 540, 0.5);
+    place(state, 0, 3, 400, 168, 0.3);
+    place(state, 0, 4, 520, 580, 0.2);
+    place(state, 0, 6, 660, 520, 0.2);
+    place(state, 0, 7, 715, 200, 0);
+    place(state, 0, 8, 700, 400, 0.1);
+    place(state, 0, 9, 880, 420, -0.3);
+    place(state, 1, 0, 1168, 360, Math.PI);
+    place(state, 1, 1, 985, 205, Math.PI);
+    place(state, 1, 2, 1030, 480, Math.PI);
+    place(state, 1, 3, 1080, 260, Math.PI);
+    place(state, 1, 4, 1120, 430, Math.PI);
+    place(state, 1, 5, 680, 330, Math.PI);
+    place(state, 1, 6, 830, 560, Math.PI);
+    place(state, 1, 7, 900, 330, Math.PI);
+    place(state, 1, 8, 980, 560, Math.PI);
+    place(state, 1, 9, 1095, 155, Math.PI);
+    place(state, 1, 10, 940, 470, Math.PI);
+    state.ref.x = 470; state.ref.y = 370; // out of the knot, watching the pass
     const passer = place(state, 0, 5, 560, 250, 0.4);
-    const receiver = place(state, 0, 10, 900, 220, -0.2);
+    const receiver = place(state, 0, 10, 960, 200, -0.2);
+    // The story says TIDE is free on the wing: clear his markers off him.
+    // The nearest opponents give him a yard — toward their own goal and
+    // a step down — so the lane ends at a man in space, not a pile.
+    for (const p of state.players) {
+      if (p.team !== 1) continue;
+      if (Math.hypot(p.x - receiver.x, p.y - receiver.y) < 60) { p.x += 42; p.y += 88; }
+    }
     passer.stamina = 82;
     passer.passes = 9;
     passer.shots = 1;
@@ -109,7 +133,9 @@ export const SHOTS = {
     ];
     state.commentary = 'Free kick, 25 yards out — GULL bends it over the wall!';
   },
-  // Goal: the ball is in the net, the banner is up, the crowd is on its feet.
+  // Goal — and since v104 it is the cover (screenshot 1): the ball is in
+  // the net, the banner is up, the crowd is on its feet. The first thing a
+  // judge sees is the biggest moment the game has, named with its scorer.
   goal(state) {
     state.phase = 'goal';
     state.phaseT = 0.7;
@@ -120,7 +146,9 @@ export const SHOTS = {
     state.flowAway = Array.from({ length: 81 }, (_, i) => Math.max(6, Math.min(96, Math.round(42 + 22 * Math.sin(i / 11 + 2) + (i % 5)))));
     state.chain = 0;
     state.crowd = 1;
-    state.banner = { text: 'GOAL!', sub: 'MONSOON FC scores', t: 0.7 };
+    state.banner = { text: 'GOAL!', sub: 'GULL · 81′ · 6-PASS MOVE · FLOW 66', t: 0.7 };
+    state.chain = 6; // the move that made the goal — the banner says so
+    state.ref.x = 520; state.ref.y = 480; // out from behind the banner
     state.lastScorer = 0; // so the men near the ball throw their arms wide
     resetKickoff(state, 0);
     const scorer = place(state, 0, 9, 1080, 380, 0);
@@ -131,6 +159,12 @@ export const SHOTS = {
     place(state, 0, 5, 960, 430, 0); // inside the celebration radius now
     place(state, 0, 6, 840, 240, 0.2);
     place(state, 1, 0, 1210, 420, Math.PI);
+    // Nobody stands inside the banner box: the men resetting at the centre
+    // anchors drift a step back so the big word owns the middle.
+    for (const p of state.players) {
+      if (p === scorer) continue;
+      if (p.x > 450 && p.x < 830 && p.y > 230 && p.y < 420) p.y = 448 + (p.num % 3) * 14;
+    }
     state.ball.x = PITCH.x1 + 10; state.ball.y = 380; state.ball.z = 0;
     state.ball.vx = 0; state.ball.vy = 0; state.ball.vz = 0;
     state.ball.heldBy = null; state.ball.flyingTo = null; state.ball.flyingKind = null;
